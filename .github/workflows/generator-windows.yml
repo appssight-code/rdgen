@@ -455,7 +455,14 @@ jobs:
           vcpkgDirectory: C:\vcpkg
           vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
           doNotCache: false
-
+      - name: Pre-baixar patch do mfx-dispatch
+        shell: pwsh
+        run: |
+          $name = "fix-missing-cstdint-import-d6241243f85a0d947bdfe813006686a930edef24.patch"
+          $root = if ($env:VCPKG_ROOT) { $env:VCPKG_ROOT } else { "C:\vcpkg" }
+          New-Item -ItemType Directory -Force -Path "$root\downloads" | Out-Null
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/appssight-code/rdgen/master/$name" -OutFile "$root\downloads\$name"
+          Get-Item "$root\downloads\$name"
       - name: Install vcpkg dependencies
         env:
           VCPKG_DEFAULT_HOST_TRIPLET: ${{ matrix.job.vcpkg-triplet }}
