@@ -786,7 +786,7 @@ jobs:
           popd
           AAB=flutter/build/app/outputs/bundle/release/app-release.aab
           zip -d "$AAB" 'META-INF/*' || true
-          echo "$KS_B64" | base64 -d > upload.p12
+          printf '%s' "$KS_B64" | tr -d ' \r\n\t' | base64 -d > upload.p12
           jarsigner -keystore upload.p12 -storetype PKCS12 -storepass "$KS_STORE_PASS" -keypass "$KS_KEY_PASS" -sigalg SHA256withRSA -digestalg SHA-256 "$AAB" "$KS_ALIAS"
           jarsigner -verify "$AAB"
           rm -f upload.p12
