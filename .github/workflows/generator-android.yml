@@ -768,6 +768,38 @@ jobs:
           mv ../rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk ./${{ env.filename }}-${{ matrix.job.arch }}.apk
           popd
       
+      - name: Build e assinar AAB para a Play Store
+        if: matrix.job.target == 'aarch64-linux-android'
+        shell: bash
+        env:
+          JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+          KS_B64: ${{ secrets.ANDROID_SIGNING_KEY }}
+          KS_ALIAS: ${{ secrets.ANDROID_ALIAS }}
+          KS_STORE_PASS: ${{ secrets.ANDROID_KEY_STORE_PASSWORD }}
+          KS_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export PATH=/usr/lib/jvm/java-17-openjdk-amd64/bin:$PATH
+          if [ -z "$KS_B64" ]; then echo "::error::Chave Android nao configurada"; exit 1; fi
+          [ -n "$KS_KEY_PASS" ] || KS_KEY_PASS="$KS_STORE_PASS"
+          pushd flutter
+          flutter build appbundle --release --target-platform android-arm64 --build-number=$((1000 + ${{ github.run_number }}))
+          popd
+          AAB=flutter/build/app/outputs/bundle/release/app-release.aab
+          zip -d "$AAB" 'META-INF/*' || true
+          echo "$KS_B64" | base64 -d > upload.p12
+          jarsigner -keystore upload.p12 -storetype PKCS12 -storepass "$KS_STORE_PASS" -keypass "$KS_KEY_PASS" -sigalg SHA256withRSA -digestalg SHA-256 "$AAB" "$KS_ALIAS"
+          jarsigner -verify "$AAB"
+          rm -f upload.p12
+          mkdir -p aab-out && cp "$AAB" aab-out/GeduxRemoteClient.aab
+          ls -l aab-out
+
+      - name: Salvar AAB nos artefatos
+        if: matrix.job.target == 'aarch64-linux-android'
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeduxRemoteClient-aab
+          path: aab-out/GeduxRemoteClient.aab
+
       - name: Check Android signing configuration
         id: signcheck
         shell: bash
