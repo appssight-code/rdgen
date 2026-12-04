@@ -725,6 +725,7 @@ jobs:
             echo -n "${{ env.custom }}" | cat > ./flutter/assets/custom_.txt
             #sed -i '/^    - assets\//a\    - assets/custom_.txt' ./flutter/pubspec.yaml
             # build flutter
+            sed -i 's/minSdkVersion 22/minSdkVersion 24/' flutter/android/app/build.gradle && grep -n minSdkVersion flutter/android/app/build.gradle
             pushd flutter
             flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-arm64 --split-per-abi
             mv build/app/outputs/flutter-apk/app-arm64-v8a-${{ matrix.job.reltype }}.apk ../rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
