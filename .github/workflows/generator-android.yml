@@ -662,6 +662,44 @@ jobs:
           sed -i '/ic_launcher_background/d' ./flutter/android/app/src/main/res/values/colors.xml
       ##########################################################
 
+      - name: Servico automatico (inicia ao abrir, para ao fechar)
+        shell: python
+        run: |
+          import sys
+          def patch(path, old, new, count=1):
+              t = open(path, encoding="utf-8").read()
+              if t.count(old) != count:
+                  print(f"::error::patch nao aplicado em {path}: {old[:60]!r}"); sys.exit(1)
+              open(path, "w", encoding="utf-8").write(t.replace(old, new))
+              print(f"ok: {path}")
+
+          # 1) Para o servico quando a ultima conexao e encerrada
+          sm = "flutter/lib/models/server_model.dart"
+          t = open(sm, encoding="utf-8").read()
+          i = t.index("void onClientRemove(")
+          j = t.index("if (isAndroid) androidUpdatekeepScreenOn();", i)
+          t = t[:j] + "if (isAndroid && _isStart && _clients.every((c) => c.disconnected)) { stopService(); }\n      " + t[j:]
+          open(sm, "w", encoding="utf-8").write(t); print("ok: onClientRemove")
+
+          # 2) Inicia o servico ao abrir o app
+          patch("flutter/lib/mobile/pages/server_page.dart",
+                "    gFFI.serverModel.checkAndroidPermission();\n  }",
+                "    gFFI.serverModel.checkAndroidPermission();\n"
+                "    Future.delayed(const Duration(milliseconds: 800), () {\n"
+                "      if (!gFFI.serverModel.isStart) gFFI.serverModel.toggleService();\n"
+                "    });\n  }")
+
+          # 3) Para tudo quando o app e fechado (removido dos recentes)
+          patch("flutter/android/app/src/main/kotlin/com/carriez/flutter_hbb/MainService.kt",
+                "    override fun onDestroy() {",
+                "    override fun onTaskRemoved(rootIntent: Intent?) {\n"
+                "        super.onTaskRemoved(rootIntent)\n"
+                "        try { destroy() } catch (e: Exception) { }\n"
+                "        stopSelf()\n"
+                "        Process.killProcess(Process.myPid())\n"
+                "    }\n\n"
+                "    override fun onDestroy() {")
+
       - name: Build rustdesk lib
         env:
           ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
