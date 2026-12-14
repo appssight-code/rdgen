@@ -690,15 +690,23 @@ jobs:
                 "    });\n  }")
 
           # 3) Para tudo quando o app e fechado (removido dos recentes)
-          patch("flutter/android/app/src/main/kotlin/com/carriez/flutter_hbb/MainService.kt",
-                "    override fun onDestroy() {",
-                "    override fun onTaskRemoved(rootIntent: Intent?) {\n"
-                "        super.onTaskRemoved(rootIntent)\n"
-                "        try { destroy() } catch (e: Exception) { }\n"
-                "        stopSelf()\n"
-                "        Process.killProcess(Process.myPid())\n"
-                "    }\n\n"
-                "    override fun onDestroy() {")
+          ms = "flutter/android/app/src/main/kotlin/com/carriez/flutter_hbb/MainService.kt"
+          t = open(ms, encoding="utf-8").read()
+          extra = ("        try { destroy() } catch (e: Exception) { }\n"
+                   "        stopSelf()\n"
+                   "        Process.killProcess(Process.myPid())\n")
+          if "override fun onTaskRemoved(" in t:
+              i = t.index("override fun onTaskRemoved(")
+              j = t.index("super.onTaskRemoved(rootIntent)", i)
+              k = t.index("\n", j) + 1
+              t = t[:k] + extra + t[k:]
+          else:
+              anchor = "    override fun onDestroy() {"
+              if t.count(anchor) != 1:
+                  print("::error::onDestroy nao encontrado"); sys.exit(1)
+              t = t.replace(anchor, "    override fun onTaskRemoved(rootIntent: Intent?) {\n"
+                            "        super.onTaskRemoved(rootIntent)\n" + extra + "    }\n\n" + anchor)
+          open(ms, "w", encoding="utf-8").write(t); print("ok: onTaskRemoved")
 
       - name: Build rustdesk lib
         env:
