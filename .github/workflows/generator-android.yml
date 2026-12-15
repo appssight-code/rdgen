@@ -320,14 +320,23 @@ jobs:
           retry_wait_seconds: 15
           shell: bash
           command: |
-            mv ./res/icon.ico ./res/icon.ico.bak
-            mv ./res/icon.png ./res/icon.png.bak
-            mv ./res/tray-icon.ico ./res/tray-icon.ico.bak
-            wget -T 30 -t 2 -O ./res/icon.png ${{ env.iconlink_url }}/get_png?filename=${{ env.iconlink_file }}"&"uuid=${{ env.iconlink_uuid }}
-            mv ./res/32x32.png ./res/32x32.png.bak
-            mv ./res/64x64.png ./res/64x64.png.bak
-            mv ./res/128x128.png ./res/128x128.png.bak
-            mv ./res/128x128@2x.png ./res/128x128@2x.png.bak
+            [ -f ./res/icon.ico.bak ] || mv ./res/icon.ico ./res/icon.ico.bak
+            [ -f ./res/icon.png.bak ] || mv ./res/icon.png ./res/icon.png.bak
+            [ -f ./res/tray-icon.ico.bak ] || mv ./res/tray-icon.ico ./res/tray-icon.ico.bak
+            ok=0
+            for i in 1 2 3 4 5 6; do
+              rm -f ./res/icon_dl.png
+              wget -T 30 -t 2 -O ./res/icon_dl.png "${{ env.iconlink_url }}/get_png?filename=${{ env.iconlink_file }}&uuid=${{ env.iconlink_uuid }}" || true
+              if [ -s ./res/icon_dl.png ] && identify ./res/icon_dl.png >/dev/null 2>&1; then ok=1; break; fi
+              echo "Icone invalido ou vazio (tentativa $i), aguardando..."; sleep 20
+            done
+            [ "$ok" = 1 ] || { echo "::error::Nao foi possivel baixar o icone do rdgen"; exit 1; }
+            mv -f ./res/icon_dl.png ./res/icon.png
+            identify ./res/icon.png
+            [ -f ./res/32x32.png.bak ] || mv ./res/32x32.png ./res/32x32.png.bak
+            [ -f ./res/64x64.png.bak ] || mv ./res/64x64.png ./res/64x64.png.bak
+            [ -f ./res/128x128.png.bak ] || mv ./res/128x128.png ./res/128x128.png.bak
+            [ -f ./res/128x128@2x.png.bak ] || mv ./res/128x128@2x.png ./res/128x128@2x.png.bak
             convert ./res/icon.png -define icon:auto-resize=256,64,48,32,16 ./res/icon.ico
             convert ./res/icon.png -define icon:auto-resize=256,64,48,32,16 ./res/tray-icon.ico
             cp ./res/icon.ico ./res/tray-icon.ico
