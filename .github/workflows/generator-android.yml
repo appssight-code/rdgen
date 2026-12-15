@@ -326,6 +326,8 @@ jobs:
             ok=0
             for i in 1 2 3 4 5 6; do
               rm -f ./res/icon_dl.png
+              wget -T 30 -t 2 -O ./res/icon_dl.png "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/gedux-icon.png" || true
+              if [ -s ./res/icon_dl.png ] && identify ./res/icon_dl.png >/dev/null 2>&1; then ok=1; break; fi
               wget -T 30 -t 2 -O ./res/icon_dl.png "${{ env.iconlink_url }}/get_png?filename=${{ env.iconlink_file }}&uuid=${{ env.iconlink_uuid }}" || true
               if [ -s ./res/icon_dl.png ] && identify ./res/icon_dl.png >/dev/null 2>&1; then ok=1; break; fi
               echo "Icone invalido ou vazio (tentativa $i), aguardando..."; sleep 20
